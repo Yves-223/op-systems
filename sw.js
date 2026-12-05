@@ -1,4 +1,4 @@
-const C='op-systems-v1';
+const C='op-systems-v2';
 const LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
 const A=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(A).then(()=>c.add(LIB).catch(()=>{}))).then(()=>self.skipWaiting()))});
