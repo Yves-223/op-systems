@@ -172,13 +172,14 @@ const CFG={url:"https://alyzkazssklxkkznjiyt.supabase.co",key:"sb_publishable_HN
 <script>
 {
 const KAT=['CPU','GPU','Mainboard','RAM','SSD','Netzteil','Gehäuse','Kühler','Lüfter','Sonstiges'];
+const FARBE=['–','Schwarz','Weiß','Silber','Sonstige'];
 const ZUST=['Neu','Gebraucht – sehr gut','Gebraucht – gut','Gebraucht – Mängel'];
 const ZAHL=['Bar','PayPal','Überweisung','Kleinanzeigen „Sicher bezahlen“','Sonstiges'];
 const PST={bau:'In Arbeit',verkauf:'Im Verkauf',verkauft:'Verkauft'};
 const TST={lager:'Im Lager',verbaut:'Verbaut',verkauft:'Verkauft',defekt:'Defekt'};
 const GEW=12;
 const S={teile:{},pcs:{},kunden:{}};
-let SB=null,UID=null,mode='load',view='uebersicht',flt={teile:'alle',pcs:'alle',kat:'',q:''},sheetFn=null;
+let SB=null,UID=null,mode='load',view='uebersicht',flt={teile:'alle',pcs:'alle',kat:'',farbe:'',q:''},sheetFn=null;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>{if(typeof v==='number')return isFinite(v)?v:0;let t=String(v??'').trim().replace(/[€\s]/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const n=parseFloat(t);return isFinite(n)?n:0};
@@ -259,12 +260,12 @@ V.uebersicht=()=>{
 V.teile=()=>{
  let t=list('teile').sort(byNr);const all=t.length;
  if(flt.teile!=='alle')t=t.filter(x=>tStat(x)===flt.teile);if(flt.kat)t=t.filter(x=>x.kat===flt.kat);
- t=t.filter(x=>matchQ(x.nr,x.name,x.sn,x.kat,x.quelle,x.pc));
+ if(flt.farbe)t=t.filter(x=>x.farbe===flt.farbe);t=t.filter(x=>matchQ(x.nr,x.name,x.sn,x.kat,x.quelle,x.pc,x.farbe));
  return `<div class="head"><div><h1>Teile</h1><p class="sub">${all} Teile erfasst · Lagerwert ${eur(list('teile').filter(x=>tStat(x)==='lager').reduce((s,x)=>s+num(x.ek),0))}</p></div><button class="btn" data-a="new-teil">+ Teil erfassen</button></div>
  <div class="tools"><input class="search" id="q" placeholder="Suchen: Name, Nummer, Seriennummer …" value="${esc(flt.q)}" autocomplete="off">
- <select class="f" data-a="kat" aria-label="Kategorie"><option value="">Alle Kategorien</option>${KAT.map(k=>`<option ${flt.kat===k?'selected':''}>${k}</option>`).join('')}</select></div>
+ <select class="f" data-a="kat" aria-label="Kategorie"><option value="">Alle Kategorien</option>${KAT.map(k=>`<option ${flt.kat===k?'selected':''}>${k}</option>`).join('')}</select><select class="f" data-a="farbe" aria-label="Farbe"><option value="">Alle Farben</option>${FARBE.slice(1).map(k=>`<option ${flt.farbe===k?'selected':''}>${k}</option>`).join('')}</select></div>
  <div class="tools">${segs('teile',[['alle','Alle'],['lager','Im Lager'],['verbaut','Verbaut'],['verkauft','Verkauft'],['defekt','Defekt']])}</div>
- ${t.length?`<div class="list">${t.map(x=>{const s=tStat(x);return `<button class="row" data-a="teil" data-id="${esc(x.id)}"><span class="nr">${esc(x.nr)}</span><span><span class="t">${esc(x.name)}</span><br><span class="m">${esc(x.kat)}${x.sn?' · SN '+esc(x.sn):''}${x.pc?' · '+esc(x.pc):''}</span></span><span class="r">${eur(x.ek)}<small>${pill(s,TST[s])}</small></span></button>`}).join('')}</div>`
+ ${t.length?`<div class="list">${t.map(x=>{const s=tStat(x);return `<button class="row" data-a="teil" data-id="${esc(x.id)}"><span class="nr">${esc(x.nr)}</span><span><span class="t">${esc(x.name)}</span><br><span class="m">${esc(x.kat)}${x.farbe?' · '+esc(x.farbe):''}${x.sn?' · SN '+esc(x.sn):''}${x.pc?' · '+esc(x.pc):''}</span></span><span class="r">${eur(x.ek)}<small>${pill(s,TST[s])}</small></span></button>`}).join('')}</div>`
  :all?emptyBox('Nichts gefunden','Ändere Suche oder Filter.'):emptyBox('Noch keine Teile','Erfasse jedes gekaufte Teil mit Einkaufspreis. Die Nummer vergibt die App.','new-teil','Erstes Teil erfassen')}`};
 
 V.pcs=()=>{
@@ -307,7 +308,7 @@ V.auswertung=()=>{
 /* ---- Detailansichten ---- */
 function kvs(rows){return rows.filter(r=>r[1]!==undefined&&r[1]!==null&&r[1]!=='').map(r=>`<div class="kv"><span>${esc(r[0])}</span><span>${r[2]?r[1]:esc(r[1])}</span></div>`).join('')}
 function teilDetail(id){const t=S.teile[id];if(!t)return false;const s=tStat(t);
- return `<div class="grp"><h4>${esc(t.kat)} · ${pill(s,TST[s])}</h4>${kvs([['Nummer',t.nr],['Bezeichnung',t.name],['Seriennummer',t.sn],['Einkaufspreis',eur(t.ek)],['Gekauft am',t.datum?fd(t.datum):''],['Gekauft bei',t.quelle],['Zustand',t.zustand],['Getestet',t.getestet?'Ja':'Nein'],['Altbestand',t.alt?'Ja – vor der App verkauft':''],['Verbaut in',t.pc?`<a href="#pcs" data-a="pc" data-id="${esc(t.pc)}">${esc(t.pc)} – ${esc(S.pcs[t.pc]?.name||'')}</a>`:'',true],['Notiz',t.notiz]])}</div>
+ return `<div class="grp"><h4>${esc(t.kat)} · ${pill(s,TST[s])}</h4>${kvs([['Nummer',t.nr],['Bezeichnung',t.name],['Seriennummer',t.sn],['Einkaufspreis',eur(t.ek)],['Gekauft am',t.datum?fd(t.datum):''],['Gekauft bei',t.quelle],['Zustand',t.zustand],['Farbe',t.farbe],['Getestet',t.getestet?'Ja':'Nein'],['Altbestand',t.alt?'Ja – vor der App verkauft':''],['Verbaut in',t.pc?`<a href="#pcs" data-a="pc" data-id="${esc(t.pc)}">${esc(t.pc)} – ${esc(S.pcs[t.pc]?.name||'')}</a>`:'',true],['Notiz',t.notiz]])}</div>
  <div class="acts"><button class="btn" data-a="edit-teil" data-id="${esc(id)}">Bearbeiten</button><button class="btn g" data-a="copy-teil" data-id="${esc(id)}">Duplizieren</button><button class="btn r" data-a="del-teil" data-id="${esc(id)}">Löschen</button></div>`}
 function pcDetail(id){const p=S.pcs[id];if(!p)return false;const P={...p,id},t=pcT(id),g=gew(P),s=stand(P);
  const a=[];
@@ -331,7 +332,7 @@ const fi=(n,l,v,o={})=>`<label class="fl${o.full?' full':''}">${esc(l)}${o.area?
 const fs=(n,l,opts,v)=>`<label class="fl">${esc(l)}<select class="in" name="${n}">${opts.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
 const fc=(n,l,v)=>`<label class="chk"><input type="checkbox" name="${n}" ${v?'checked':''}>${esc(l)}</label>`;
 function teilForm(id,src){const t=src||S.teile[id]||{kat:'GPU',datum:today(),zustand:ZUST[2]};const neu=!id;
- openSheet(neu?'Teil erfassen':'Teil bearbeiten',`<form data-f="teil" data-id="${esc(id||'')}"><div class="fg">${fs('kat','Kategorie',KAT,t.kat)}${fi('name','Bezeichnung',t.name,{req:1,ph:'z. B. RTX 3060 Ti Gigabyte Eagle'})}${fi('ek','Einkaufspreis pro Stück (€)',t.ek,{im:'decimal',req:1})}${fi('sn','Seriennummer',t.sn)}${fi('datum','Gekauft am',t.datum,{type:'date'})}${fi('quelle','Gekauft bei',t.quelle,{ph:'Kleinanzeigen, eBay, Amazon …'})}${fs('zustand','Zustand',ZUST,t.zustand)}${neu?fi('anz','Anzahl (gleiche Teile)','1',{im:'numeric'})+fi('sns','Seriennummern – eine pro Zeile (optional)','',{area:1,full:1}):''}${fc('getestet','Getestet & funktioniert',t.getestet)}${fc('defekt','Defekt',t.defekt)}${fc('alt','Altbestand: schon verkauft, keinem PC zuordenbar',t.alt)}${fi('notiz','Notiz',t.notiz,{area:1,full:1})}</div>
+ openSheet(neu?'Teil erfassen':'Teil bearbeiten',`<form data-f="teil" data-id="${esc(id||'')}"><div class="fg">${fs('kat','Kategorie',KAT,t.kat)}${fi('name','Bezeichnung',t.name,{req:1,ph:'z. B. RTX 3060 Ti Gigabyte Eagle'})}${fi('ek','Einkaufspreis pro Stück (€)',t.ek,{im:'decimal',req:1})}${fi('sn','Seriennummer',t.sn)}${fi('datum','Gekauft am',t.datum,{type:'date'})}${fi('quelle','Gekauft bei',t.quelle,{ph:'Kleinanzeigen, eBay, Amazon …'})}${fs('zustand','Zustand',ZUST,t.zustand)}${fs('farbe','Farbe',FARBE,t.farbe||'–')}${neu?fi('anz','Anzahl (gleiche Teile)','1',{im:'numeric'})+fi('sns','Seriennummern – eine pro Zeile (optional)','',{area:1,full:1}):''}${fc('getestet','Getestet & funktioniert',t.getestet)}${fc('defekt','Defekt',t.defekt)}${fc('alt','Altbestand: schon verkauft, keinem PC zuordenbar',t.alt)}${fi('notiz','Notiz',t.notiz,{area:1,full:1})}</div>
  <div class="acts"><button class="btn" type="submit">Speichern</button><button class="btn g" type="button" data-a="close">Abbrechen</button></div></form>`)}
 function pcForm(id){const p=S.pcs[id]||{};
  openSheet(id?'PC bearbeiten':'Neuen PC bauen',`<form data-f="pc" data-id="${esc(id||'')}"><div class="fg">${fi('name','Name',p.name,{ph:'z. B. Ryzen 5 5600 + RTX 3060',full:1})}${fi('preis','Angebotspreis (€)',p.preis||'',{im:'decimal'})}${fi('extra','Extrakosten (€)',p.extra||'',{im:'decimal',ph:'Kleinkram, Wärmeleitpaste …'})}${fi('inseriert','Inseriert am',p.inseriert,{type:'date'})}${fi('fps','FPS / Benchmark',p.fps,{ph:'Fortnite 1080p: 160 FPS · CS2: 240 FPS',full:1})}${fi('notiz','Notiz',p.notiz,{area:1,full:1})}</div>
@@ -343,7 +344,7 @@ function kundeForm(id){const k=S.kunden[id]||{};
 function partsPicker(id){const p=S.pcs[id];if(!p)return;
  const av=list('teile').filter(t=>t.pc===id||(!t.pc&&!t.defekt&&!t.alt)).sort((a,b)=>KAT.indexOf(a.kat)-KAT.indexOf(b.kat)||byNr(a,b));
  const g=KAT.map(k=>[k,av.filter(t=>t.kat===k)]).filter(x=>x[1].length);
- openSheet(`Teile für ${p.nr}`,av.length?`<form data-f="parts" data-id="${esc(id)}"><p class="note" style="margin-top:0">Hake an, was in diesem PC steckt. Nur freie Teile aus dem Lager werden angezeigt.</p>${g.map(([k,a])=>`<div class="grp"><h4>${k}</h4>${a.map(t=>`<label class="pick"><input type="checkbox" name="t" value="${esc(t.id)}" ${t.pc===id?'checked':''}><span>${esc(t.name)}<br><span class="m">${esc(t.nr)}${t.sn?' · SN '+esc(t.sn):''}</span></span><span class="n">${eur(t.ek)}</span></label>`).join('')}</div>`).join('')}
+ openSheet(`Teile für ${p.nr}`,av.length?`<form data-f="parts" data-id="${esc(id)}"><p class="note" style="margin-top:0">Hake an, was in diesem PC steckt. Nur freie Teile aus dem Lager werden angezeigt.</p>${g.map(([k,a])=>`<div class="grp"><h4>${k}</h4>${a.map(t=>`<label class="pick"><input type="checkbox" name="t" value="${esc(t.id)}" ${t.pc===id?'checked':''}><span>${esc(t.name)}<br><span class="m">${esc(t.nr)}${t.farbe?' · '+esc(t.farbe):''}${t.sn?' · SN '+esc(t.sn):''}</span></span><span class="n">${eur(t.ek)}</span></label>`).join('')}</div>`).join('')}
  <div class="acts" style="position:sticky;bottom:0;background:var(--bg);padding:12px 0"><button class="btn" type="submit">Übernehmen · <span id="psum">${eur(kost({...p,id}))}</span></button><button class="btn g" type="button" data-a="close">Abbrechen</button></div></form>`
  :emptyBox('Keine freien Teile','Erfasse zuerst Teile im Lager.','new-teil','Teil erfassen'))}
 function sellForm(id){const p=S.pcs[id];const ks=list('kunden').sort((a,b)=>String(a.name).localeCompare(String(b.name)));
@@ -402,7 +403,7 @@ async function onAct(a,id,el){
  }}
 
 async function onForm(f){const k=f.dataset.f,id=f.dataset.id,d=Object.fromEntries(new FormData(f));
- if(k==='teil'){const base={kat:d.kat,name:d.name.trim(),ek:num(d.ek),sn:d.sn.trim(),datum:d.datum,quelle:d.quelle.trim(),zustand:d.zustand,getestet:!!d.getestet,defekt:!!d.defekt,alt:!!d.alt,notiz:d.notiz.trim()};
+ if(k==='teil'){const base={kat:d.kat,name:d.name.trim(),ek:num(d.ek),sn:d.sn.trim(),datum:d.datum,quelle:d.quelle.trim(),zustand:d.zustand,farbe:d.farbe&&d.farbe!=='–'?d.farbe:'',getestet:!!d.getestet,defekt:!!d.defekt,alt:!!d.alt,notiz:d.notiz.trim()};
   if(id){const o=S.teile[id];await save('teile',id,{...clone(o),...base});closeSheet();toast('Gespeichert');return}
   const sl=String(d.sns||'').split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean);const n=Math.max(1,Math.min(50,Math.max(parseInt(d.anz)||1,sl.length)));let first,last;for(let i=0;i<n;i++){const nr=nextNr('teile','T',4);first=first||nr;last=nr;S.teile[nr]={nr};await save('teile',nr,{nr,...base,sn:sl[i]||base.sn,erfasst:today()})}
   closeSheet();toast(n>1?`${n} Teile erfasst: ${first} bis ${last}`:`${first} erfasst – Nummer auf das Teil schreiben`);return}
@@ -420,7 +421,7 @@ async function onForm(f){const k=f.dataset.f,id=f.dataset.id,d=Object.fromEntrie
 
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;if(el.tagName==='SELECT')return;
  e.preventDefault();onAct(el.dataset.a,el.dataset.id,el)});
-document.addEventListener('change',e=>{if(e.target.dataset.a==='kat'){flt.kat=e.target.value;render()}
+document.addEventListener('change',e=>{if(e.target.dataset.a==='kat'){flt.kat=e.target.value;render()}if(e.target.dataset.a==='farbe'){flt.farbe=e.target.value;render()}
  const f=e.target.closest('form[data-f="parts"]');if(f){const s=new Set(new FormData(f).getAll('t'));const p=S.pcs[f.dataset.id];const sum=list('teile').filter(t=>s.has(t.id)).reduce((a,t)=>a+num(t.ek),0)+num(p.extra);$('#psum').textContent=eur(sum)}});
 document.addEventListener('input',e=>{if(e.target.id==='q'){flt.q=e.target.value;render()}});
 document.addEventListener('submit',e=>{e.preventDefault();onForm(e.target)});
