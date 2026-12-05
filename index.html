@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>OP Systems</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -73,7 +73,7 @@ h2{font-size:21px;letter-spacing:-.015em;margin:30px 0 12px;font-weight:650}
 .seg{display:inline-flex;background:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.24));border-radius:10px;padding:2px;flex-wrap:wrap}
 .seg button{border:0;background:none;padding:8px 14px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;min-height:36px}
 .seg button.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-select.f{min-height:44px;border-radius:12px;border:0;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);padding:0 12px;font-size:15px}
+select.f{min-height:44px;border-radius:12px;border:0;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);padding:0 12px;font-size:16px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}@media(max-width:600px){.kpis{gap:10px}.kpi{padding:14px}}
 .kpi{background:var(--card);border-radius:18px;padding:18px 18px 16px;box-shadow:var(--sh)}
 .kpi small{display:block;color:var(--mute);font-size:13px;font-weight:500}
@@ -181,7 +181,7 @@ const S={teile:{},pcs:{},kunden:{}};
 let SB=null,UID=null,mode='load',view='uebersicht',flt={teile:'alle',pcs:'alle',kat:'',q:''},sheetFn=null;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num=v=>{const n=parseFloat(String(v??'').replace(/\./g,'').replace(',','.'));return isFinite(n)?n:0};
+const num=v=>{if(typeof v==='number')return isFinite(v)?v:0;let t=String(v??'').trim().replace(/[€\s]/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const n=parseFloat(t);return isFinite(n)?n:0};
 const eur=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:2}).format(n||0);
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
