@@ -195,7 +195,7 @@ const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
 const clone=o=>JSON.parse(JSON.stringify(o||{}));
 const list=c=>Object.entries(S[c]).map(([id,v])=>({...v,id}));
 const byNr=(a,b)=>String(a.nr).localeCompare(String(b.nr),'de',{numeric:true});
-function nextNr(c,pre,len){let m=0;for(const k of Object.keys(S[c])){const n=parseInt(String(k).split('-')[1]);if(n>m)m=n}return pre+'-'+String(m+1).padStart(len,'0')}
+function nextNr(c,pre,len){if(mode!=='live'){toast('Daten noch nicht geladen – bitte kurz warten');throw new Error('not live')}let m=0;for(const k of Object.keys(S[c])){const n=parseInt(String(k).split('-')[1]);if(n>m)m=n}return pre+'-'+String(m+1).padStart(len,'0')}
 const tStat=t=>{if(t.alt)return 'verkauft';if(t.pc&&S.pcs[t.pc])return S.pcs[t.pc].status==='verkauft'?'verkauft':'verbaut';return t.defekt?'defekt':'lager'};
 const pcT=id=>list('teile').filter(t=>t.pc===id).sort((a,b)=>KAT.indexOf(a.kat)-KAT.indexOf(b.kat));
 const kost=p=>pcT(p.id).reduce((s,t)=>s+num(t.ek),0)+num(p.extra);
@@ -393,7 +393,7 @@ async function onAct(a,id,el){
  case'pc-sign':openSheet('Unterschrift',`<form data-f="sign" data-id="${esc(id)}"><p class="note" style="margin-top:0">Bitte hier unterschreiben – mit Finger oder Stift.</p><div class="sig"><canvas id="sigc"></canvas><span></span></div><div class="acts"><button class="btn" type="submit">Übernehmen</button><button class="btn g" type="button" data-a="sig-clear">Löschen</button><button class="btn g" type="button" data-a="pc-proto" data-id="${esc(id)}">Abbrechen</button></div></form>`);sig.init($('#sigc'));break;
  case'sig-clear':sig.clear();break;
  case'pc-back':ask('Hat der Kunde den PC zurückgegeben? Er steht danach wieder im Verkauf, Kunde und Verkaufsdaten werden entfernt.',async()=>{const p=clone(S.pcs[id]);p.notiz=((p.notiz||'')+`\nRückgabe am ${fd(today())} von ${kName(p.kunde)} (verkauft ${fd(p.verkauft)} für ${eur(p.vk)})`).trim();p.status='verkauf';p.inseriert=today();for(const k of['kunde','vk','verkauft','rechnung','zahlung','sig'])delete p[k];await save('pcs',id,p);toast('Rückgabe gespeichert')},'Rückgabe buchen');break;
- case'del-pc':ask(`${S.pcs[id].nr} wird gelöscht. Die Teile kommen zurück ins Lager.`,async()=>{for(const t of pcT(id)){const n=clone(S.teile[t.id]);delete n.pc;await save('teile',t.id,n)}await del('pcs',id)});break;
+ case'del-pc':ask(S.pcs[id].status==='verkauft'?`${S.pcs[id].nr} ist VERKAUFT. Beim Löschen gehen Verkauf, Kunde und Unterschrift verloren. Wirklich löschen?`:`${S.pcs[id].nr} wird gelöscht. Die Teile kommen zurück ins Lager.`,async()=>{for(const t of pcT(id)){const n=clone(S.teile[t.id]);delete n.pc;await save('teile',t.id,n)}await del('pcs',id)});break;
  case'new-kunde':kundeForm(null);break;
  case'kunde':openSheet('Kunde',kundeDetail(id),{live:()=>kundeDetail(id)});break;
  case'edit-kunde':kundeForm(id);break;
