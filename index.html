@@ -417,7 +417,7 @@ async function onForm(f){const k=f.dataset.f,id=f.dataset.id,d=Object.fromEntrie
   const p=clone(S.pcs[id]);Object.assign(p,{status:'verkauft',vk:num(d.vk),verkauft:d.verkauft,rechnung:d.rechnung.trim(),zahlung:d.zahlung,kunde:kid});if(!p.inseriert)p.inseriert=d.verkauft;const s=sig.get();if(s)p.sig=s;
   await save('pcs',id,p);openSheet('Übergabeprotokoll',proto(id),{wide:true,live:()=>proto(id)});toast('Verkauf gespeichert – Gewinn '+eur(gew({...p,id})));return}
  if(k==='sign'){const s=sig.get();if(!s){toast('Bitte zuerst unterschreiben');return}const p=clone(S.pcs[id]);p.sig=s;await save('pcs',id,p);onAct('pc-proto',id);toast('Unterschrift gespeichert');return}
- if(k==='import'){let j;try{j=JSON.parse(d.j)}catch(_){toast('Das ist keine gültige Sicherung');return}let n=0;for(const c of['teile','pcs','kunden'])for(const [i,v] of Object.entries(j[c]||{})){if(/^[A-Za-z0-9-]+$/.test(i)&&v&&typeof v==='object'){await save(c,i,v);n++}}closeSheet();toast(n+' Einträge eingespielt')}}
+ if(k==='import'){let j;try{j=JSON.parse(d.j)}catch(_){toast('Das ist keine gültige Sicherung');return}let n=0;for(const c of['teile','pcs','kunden'])for(const [i,v] of Object.entries(j[c]||{})){if(/^[A-Za-z0-9-]+$/.test(i)&&v&&typeof v==='object'){await save(c,i,v);n++}}let m=0;const L=j.loeschen||{};for(const c of['teile','pcs','kunden'])for(const i of(Array.isArray(L[c])?L[c]:[])){if(typeof i==='string'&&S[c]&&S[c][i]){await del(c,i);m++}}closeSheet();toast(n+' Einträge eingespielt'+(m?', '+m+' gelöscht':''))}}
 
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;if(el.tagName==='SELECT')return;
  e.preventDefault();onAct(el.dataset.a,el.dataset.id,el)});
