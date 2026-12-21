@@ -434,9 +434,10 @@ addEventListener('hashchange',route);route();
 function showLogin(msg){$('#login').classList.add('on');$('#lerr').textContent=msg||'';closeSheet()}
 async function loadAll(){const m={teile:{},pcs:{},kunden:{}};for(let f=0;;f+=1000){const r=await SB.from('items').select('col,id,data').range(f,f+999);if(r.error)throw r.error;for(const x of r.data)if(m[x.col])m[x.col][x.id]=x.data;if(r.data.length<1000)break}
  for(const c in m)S[c]=m[c];mode='live';setSync('Gespeichert · synchron');render();refreshSheet()}
+async function fix1(){const t=S.teile,a=t.TLAGER83;if(!a||a.sn!=='YP04943R00008'||a.pc)return;await del('teile','TLAGER83');const b=S.teile.TLAGER65;if(b&&!b.sn&&!b.pc)await save('teile','TLAGER65',{...b,sn:'YP04943R00008'});toast('Doppelte CPU TLAGER83 entfernt')}
 let chan=null;
 async function start(sess){UID=sess.user.id;$('#login').classList.remove('on');mode='load';setSync('Lade …');render();
- try{await loadAll()}catch(e){mode='slow';setSync('Keine Verbindung');render()}
+ try{await loadAll();await fix1()}catch(e){mode='slow';setSync('Keine Verbindung');render()}
  if(!chan)chan=SB.channel('items-'+UID).on('postgres_changes',{event:'*',schema:'public',table:'items'},p=>{
   if(p.eventType==='DELETE'){const o=p.old||{};if(o.col&&S[o.col]&&o.id in S[o.col]){const n={...S[o.col]};delete n[o.id];S[o.col]=n}}
   else{const n=p.new;if(n&&S[n.col])S[n.col]={...S[n.col],[n.id]:n.data}}
