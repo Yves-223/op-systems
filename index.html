@@ -302,8 +302,28 @@ V.auswertung=()=>{
  <div><h2>Lager nach Kategorie</h2>${lk.length?`<div class="list"><table class="stack"><thead><tr><th>Kategorie</th><th class="n">Stück</th><th class="n">Wert</th></tr></thead><tbody>${lk.map(x=>`<tr><td>${x[0]}</td><td class="n">${x[1]}</td><td class="n">${eur(x[2])}</td></tr>`).join('')}</tbody></table></div>`:emptyBox('Lager leer','')}</div></div>
  <h2>Beste Kombinationen</h2><p class="note">CPU + Grafikkarte deiner verkauften PCs – sortiert nach Ø Gewinn. Danach entscheidest du, was du als Nächstes kaufst.</p>
  ${cr.length?`<div class="list"><table class="stack"><thead><tr><th>Kombination</th><th class="n">Verkauft</th><th class="n">Ø Gewinn</th><th class="n">Ø Standzeit</th></tr></thead><tbody>${cr.map(r=>`<tr><td>${esc(r.k)}</td><td class="n">${r.n}×</td><td class="n ${r.g>=0?'pos':'neg'}">${eur(r.g)}</td><td class="n">${r.s===null?'–':r.s+' Tage'}</td></tr>`).join('')}</tbody></table></div>`:emptyBox('Noch keine Verkäufe','Sobald du PCs verkaufst, siehst du hier, welche Kombi am meisten bringt.')}
+ <h2>Website opsystems.eu</h2><p class="note">Besucher und Klicks der letzten 30 Tage. Nur du siehst das, ohne Cookies und ohne fremde Dienste.</p><div id="webstats">${webStats()}</div>
  <h2>Datensicherung</h2><p class="note">Kopiere alle Daten als Text und leg sie z. B. in deinem Drive ab. Mit „Einspielen“ holst du eine Sicherung zurück.</p>
  <div class="acts"><button class="btn g" data-a="bk-copy">Alle Daten kopieren</button><button class="btn g" data-a="bk-in">Sicherung einspielen</button></div>`};
+
+/* ---- Website-Statistik ---- */
+const WEB={t:0,html:'',busy:false};
+function webStats(){if(!WEB.busy&&Date.now()-WEB.t>60000)setTimeout(loadWeb,0);return WEB.html||'<div class="list" style="padding:18px;color:var(--mute)">Lade Website-Statistik …</div>'}
+const PGN=p=>{if(p==='/'||p==='')return 'Startseite';if(p.startsWith('/gaming-pcs/')&&p.length>12)return 'PC: '+p.slice(12).replace(/\/$/,'').replace(/-/g,' ');if(p.startsWith('/gaming-pcs'))return 'Alle Gaming-PCs';if(p.startsWith('/zubehoer/')&&p.length>10)return 'Zubehör: '+p.slice(10).replace(/\/$/,'').replace(/-/g,' ');if(p.startsWith('/zubehoer'))return 'Zubehör';if(p.startsWith('/rechtliches'))return 'Rechtliches';return p};
+async function loadWeb(){WEB.busy=true;try{SB.from('visits').delete().lt('ts',new Date(Date.now()-365*864e5).toISOString()).then(()=>{},()=>{});const since=new Date(Date.now()-30*864e5).toISOString();let rows=[];for(let f=0;;f+=1000){const r=await SB.from('visits').select('ts,path,ev,ref,dev,item').gte('ts',since).order('ts').range(f,f+999);if(r.error)throw r.error;rows=rows.concat(r.data);if(r.data.length<1000)break}
+ const pv=rows.filter(r=>r.ev==='aufruf'),day=x=>x.ts.slice(0,10),td=today(),d7=new Date(Date.now()-7*864e5).toISOString();
+ const cnt=(a,f)=>{const m={};for(const r of a){const k=f(r);m[k]=(m[k]||0)+1}return Object.entries(m).sort((a,b)=>b[1]-a[1])};
+ const days=[];for(let i=29;i>=0;i--){const x=new Date(Date.now()-i*864e5);days.push(x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate()))}
+ const byDay=Object.fromEntries(cnt(pv,r=>new Date(r.ts).toLocaleDateString('sv-SE')));const mx=Math.max(1,...days.map(d=>byDay[d]||0));
+ const ev=k=>rows.filter(r=>r.ev===k).length;
+ const fun=[['Seitenaufrufe',pv.length],['PC-Seiten angesehen',pv.filter(r=>r.path.startsWith('/gaming-pcs/')&&r.path.length>12).length],['In den Warenkorb',ev('warenkorb')],['Zur Kasse',ev('kasse')],['Bestellen geklickt',ev('bestellen')],['Bezahlt',ev('bezahlt')]];
+ const tbl=(h,a)=>a.length?`<div class="list"><table class="stack"><thead><tr><th>${h}</th><th class="n">Anzahl</th></tr></thead><tbody>${a.slice(0,8).map(x=>`<tr><td>${esc(x[0])}</td><td class="n">${x[1]}</td></tr>`).join('')}</tbody></table></div>`:emptyBox('Noch keine Daten','');
+ WEB.html=`<div class="kpis"><div class="kpi"><small>Aufrufe heute</small><b>${pv.filter(r=>new Date(r.ts).toLocaleDateString('sv-SE')===td).length}</b><i>Seiten angesehen</i></div><div class="kpi"><small>Letzte 7 Tage</small><b>${pv.filter(r=>r.ts>=d7).length}</b><i>Seitenaufrufe</i></div><div class="kpi"><small>Letzte 30 Tage</small><b>${pv.length}</b><i>${ev('warenkorb')}× in den Warenkorb</i></div></div>
+ <div class="list" style="padding:14px 18px;margin:14px 0 18px"><div style="display:flex;align-items:flex-end;gap:3px;height:110px">${days.map(d=>{const n=byDay[d]||0;return `<div title="${fd(d)}: ${n}" style="flex:1;height:${Math.max(2,n/mx*100)}%;background:var(--acc,#0a84ff);border-radius:3px;opacity:${n?1:.25}"></div>`}).join('')}</div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px"><span>${fd(days[0])}</span><span>heute</span></div></div>
+ <div class="cols"><div><h2>Vom Besuch zum Kauf</h2>${tbl('Schritt',fun)}</div><div><h2>Meistbesuchte Seiten</h2>${tbl('Seite',cnt(pv,r=>PGN(r.path)))}</div></div>
+ <div class="cols"><div><h2>Herkunft</h2>${tbl('Quelle',cnt(pv,r=>r.ref||'Direkt / unbekannt'))}</div><div><h2>Geräte</h2>${tbl('Gerät',cnt(pv,r=>r.dev||'–'))}</div></div>`;
+}catch(e){WEB.html=`<div class="list" style="padding:18px"><b>Noch nicht eingerichtet.</b><p class="note" style="margin:6px 0 0">Die Tabelle „visits“ fehlt in Supabase. Führe einmal den SQL-Befehl aus dem Chat aus.</p></div>`}
+ WEB.t=Date.now();WEB.busy=false;const el=document.getElementById('webstats');if(el)el.innerHTML=WEB.html}
 
 /* ---- Detailansichten ---- */
 function kvs(rows){return rows.filter(r=>r[1]!==undefined&&r[1]!==null&&r[1]!=='').map(r=>`<div class="kv"><span>${esc(r[0])}</span><span>${r[2]?r[1]:esc(r[1])}</span></div>`).join('')}
